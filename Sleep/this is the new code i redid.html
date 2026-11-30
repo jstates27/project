@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101a2d">
+  <title>Nightshift — Sleep Score Simulator</title>
+  <style>
+    /* These color names let the same colors be reused throughout the page. */
+    :root {
+      color-scheme: dark;
+      --ink: #f2f5ff;
+      --muted: #aab5ca;
+      --panel: #18243a;
+      --panel-soft: #1d2b44;
+      --line: #33425d;
+      --mint: #88e0c3;
+      --blue: #9ab8ff;
+      --amber: #f2cc83;
+      --radius: 18px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    /* Include padding and borders when calculating an element's size. */
+    * { box-sizing: border-box; }
+
+    /* Set the page's basic colors, font, and spacing. */
+    body {
+      margin: 0;
+      min-width: 320px;
+      background:
+        radial-gradient(ellipse at 12% 0%, rgba(86, 122, 184, .17), transparent 38rem),
+        #101a2d;
+      color: var(--ink);
+      line-height: 1.5;
+    }
+
+    /* Make buttons and input boxes use the same font as the rest of the page. */
+    button, input { font: inherit; }
+    button { color: inherit; }
+    a { color: var(--mint); }
+
+    /* Keep the content centered and stop it getting too wide on large screens. */
+    .shell { max-width: 1180px; margin: 0 auto; padding: 28px 28px 56px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 48px; }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 15px; font-weight: 750; letter-spacing: .04em; }
+    .brand-mark {
+      display: grid;
+      width: 35px;
+      height: 35px;
+      place-items: center;
+      border: 1px solid rgba(136, 224, 195, .45);
+      border-radius: 12px;
+      color: var(--mint);
+      font-size: 18px;
+    }
+    .top-note { color: var(--muted); font-size: 13px; }
+    .eyebrow { color: var(--mint); font-size: 12px; font-weight: 750; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 9px 0 12px; font-size: clamp(32px, 5vw, 52px); line-height: 1.08; letter-spacing: -.045em; }
+    .intro { max-width: 690px; margin: 0; color: var(--muted); font-size: 16px; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: start; gap: 22px; margin-top: 32px; }
+    .controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .factor, .score-panel, .method { border: 1px solid var(--line); border-radius: var(--radius); background: rgba(24, 36, 58, .92); }
+    .factor { min-height: 215px; padding: 19px 19px 16px; }
+    .factor-head { display: flex; align-items: center; gap: 11px; margin-bottom: 15px; }
+    .factor-icon { display: grid; flex: 0 0 38px; width: 38px; height: 38px; place-items: center; border-radius: 12px; background: var(--panel-soft); font-size: 18px; }
+    .factor h2 { margin: 0; font-size: 15px; }
+    .factor p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+    .control-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+    .control-row label { color: #d3dbeb; font-size: 13px; }
+    output { color: var(--mint); font-size: 13px; font-weight: 700; white-space: nowrap; }
+    input[type="range"] { width: 100%; margin: 13px 0 5px; accent-color: var(--mint); cursor: pointer; }
+    input:focus-visible, button:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
+    /* Put each slider beside its matching number box. */
+    .input-pair { display: grid; grid-template-columns: minmax(0, 1fr) 78px; align-items: center; gap: 12px; }
+    .range-ends { display: flex; justify-content: space-between; color: #8593ac; font-size: 11px; }
+    input[type="number"] { width: 78px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-soft); color: var(--ink); }
+    input[aria-invalid="true"] { border-color: #ff8f8f; }
+    /* Show four small bars to visually mark the selected noise level. */
+    .noise-scale { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 10px 0 4px; }
+    .noise-scale span { height: 7px; border-radius: 5px; background: #2b3850; }
+    .noise-scale span.active { background: var(--mint); }
+    .noise-descriptions { display: flex; justify-content: space-between; gap: 4px; color: #8593ac; font-size: 10px; }
+    .score-panel { position: sticky; top: 20px; overflow: hidden; padding: 22px; }
+    .score-label { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 13px; }
+    .live-badge { padding: 4px 8px; border: 1px solid rgba(136, 224, 195, .35); border-radius: 99px; color: var(--mint); font-size: 10px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
+    .score-wrap { display: flex; align-items: baseline; gap: 8px; margin: 10px 0 2px; }
+    .score-value { font-size: 78px; font-weight: 760; line-height: 1; letter-spacing: -.075em; }
+    .score-max { color: var(--muted); font-size: 16px; }
+    .score-state { min-height: 24px; color: var(--mint); font-size: 14px; font-weight: 650; }
+    .meter { height: 7px; margin: 15px 0 20px; overflow: hidden; border-radius: 8px; background: #2b3850; }
+    .meter-fill { width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #6bb99f, #a4e7cf); transition: width .25s ease; }
+    .breakdown-title { margin: 0 0 9px; font-size: 13px; }
+    .breakdown { display: grid; gap: 9px; }
+    .breakdown-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; color: #d4dceb; font-size: 12px; }
+    .breakdown-row span:last-child { color: var(--amber); font-variant-numeric: tabular-nums; }
+    .breakdown-row.good span:last-child { color: var(--mint); }
+    .score-foot { margin: 17px 0 0; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+    .reset {
+      width: 100%;
+      margin-top: 16px;
+      padding: 10px 14px;
+      border: 1px solid #53627a;
+      border-radius: 11px;
+      background: transparent;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 650;
+    }
+    .reset:hover { border-color: var(--mint); color: var(--mint); }
+    .method { margin-top: 18px; padding: 19px 21px; }
+    .method summary { cursor: pointer; font-size: 14px; font-weight: 700; }
+    .method-content { max-width: 850px; padding-top: 10px; color: var(--muted); font-size: 13px; }
+    .method-content p { margin: 9px 0; }
+    .method-content ul { padding-left: 20px; }
+    .sources { display: grid; gap: 6px; margin-top: 12px; }
+    .sources a { width: fit-content; }
+    .disclaimer { margin: 20px 2px 0; color: #8997ae; font-size: 11px; }
+
+    /* On smaller screens, stack the score panel above the controls. */
+    @media (max-width: 850px) {
+      .layout { grid-template-columns: 1fr; }
+      .score-panel { position: static; grid-row: 1; }
+      .breakdown { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    /* On phones, use one column and reduce the page margins. */
+    @media (max-width: 560px) {
+      .shell { padding: 20px 16px 40px; }
+      .topbar { margin-bottom: 34px; }
+      .top-note { max-width: 130px; text-align: right; }
+      .controls { grid-template-columns: 1fr; }
+      .factor { min-height: 0; }
+      .score-panel { padding: 19px; }
+      .breakdown { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">☾</span> NIGHTSHIFT</div>
+      <div class="top-note">A small experiment in better sleep</div>
+    </header>
+
+    <section aria-labelledby="page-title">
+      <div class="eyebrow">Sleep score simulator</div>
+      <h1>Build a better night.</h1>
+      <p class="intro">Adjust your evening environment and daily habits to explore how they might influence a sleep score. Your estimate updates as you make changes.</p>
+    </section>
+
+    <!-- The controls are on the left; the live score is on the right. -->
+    <div class="layout">
+      <section class="controls" aria-label="Sleep factors">
+        <!-- Each article groups the inputs for one sleep factor. -->
+        <article class="factor">
+          <div class="factor-head"><span class="factor-icon" aria-hidden="true">☕</span><div><h2>Caffeine</h2><p>Use frequency and time since last serving</p></div></div>
+          <div class="control-row"><label for="caffeine">Caffeine use</label><output id="caffeine-out" for="caffeine">Often (5–6 times/week)</output></div>
+          <!-- The number box and slider both change the same value. -->
+          <div class="input-pair">
+            <input id="caffeine" type="range" min="0" max="4" step="1" value="3" aria-label="How often you use caffeine">
+            <input id="caffeine-number" type="number" min="0" max="4" step="1" value="3" aria-label="Caffeine frequency from 0 (never) to 4 (every day)">
+          </div>
+          <div class="range-ends"><span>Never</span><span>Every day</span></div>
+          <div class="control-row"><label for="caffeine-time">Hours since last caffeine</label><output id="caffeine-time-out" for="caffeine-time">8 h</output></div>
+          <div class="input-pair">
+            <input id="caffeine-time" type="range" min="0" max="16" step="1" value="8" aria-label="Hours since last caffeine">
+            <input id="caffeine-time-number" type="number" min="0" max="16" step="1" value="8" aria-label="Hours since last caffeine">
+          </div>
+          <div class="range-ends"><span>Just now</span><span>16+ hours</span></div>
+        </article>
+
+        <article class="factor">
+          <div class="factor-head"><span class="factor-icon" aria-hidden="true">🌡</span><div><h2>Bedroom temperature</h2><p>Room temperature at bedtime</p></div></div>
+          <div class="control-row"><label for="temperature">Temperature</label><output id="temperature-out" for="temperature">66 °F</output></div>
+          <div class="input-pair">
+            <input id="temperature" type="range" min="57" max="86" step="1" value="66" aria-label="Bedroom temperature in degrees Fahrenheit">
+            <input id="temperature-number" type="number" min="57" max="86" step="1" value="66" aria-label="Bedroom temperature in degrees Fahrenheit">
+          </div>
+          <div class="range-ends"><span>57 °F</span><span>86 °F</span></div>
+        </article>
+
+        <article class="factor">
+          <div class="factor-head"><span class="factor-icon" aria-hidden="true">〰</span><div><h2>Noise</h2><p>Approximate sound level overnight</p></div></div>
+          <div class="control-row"><label for="noise">Noise level (0–3)</label><output id="noise-out" for="noise">No noise — quiet room or soft white noise</output></div>
+          <div class="input-pair">
+            <input id="noise" type="range" min="0" max="3" step="1" value="0" aria-label="Noise scale from 0 (no noise) to 3 (very loud)">
+            <input id="noise-number" type="number" min="0" max="3" step="1" value="0" aria-label="Noise level from 0 (no noise) to 3 (very loud)">
+          </div>
+          <div class="noise-scale" id="noise-scale" aria-hidden="true"><span class="active"></span><span></span><span></span><span></span></div>
+          <div class="noise-descriptions"><span>No noise</span><span>Some</span><span>Loud</span><span>Very loud</span></div>
+        </article>
+
+        <article class="factor">
+          <div class="factor-head"><span class="factor-icon" aria-hidden="true">🏃</span><div><h2>Exercise</h2><p>Activity today and late exercise</p></div></div>
+          <div class="control-row"><label for="exercise">Physical activity</label><output id="exercise-out" for="exercise">60 min</output></div>
+          <div class="input-pair">
+            <input id="exercise" type="range" min="0" max="180" step="1" value="60" aria-label="Minutes of physical activity today">
+            <input id="exercise-number" type="number" min="0" max="180" step="1" value="60" aria-label="Minutes of physical activity today">
+          </div>
+          <div class="range-ends"><span>0 min</span><span>180 min (3 h)</span></div>
+          <div class="control-row"><label for="exercise-time">Hours since vigorous exercise</label><output id="exercise-time-out" for="exercise-time">4 h</output></div>
+          <div class="input-pair">
+            <input id="exercise-time" type="range" min="0" max="8" step="1" value="4" aria-label="Hours since vigorous exercise">
+            <input id="exercise-time-number" type="number" min="0" max="8" step="1" value="4" aria-label="Hours since vigorous exercise">
+          </div>
+          <div class="range-ends"><span>Just finished</span><span>8+ hours</span></div>
+        </article>
+
+        <article class="factor">
+          <div class="factor-head"><span class="factor-icon" aria-hidden="true">▣</span><div><h2>Screen time</h2><p>Device use before going to sleep</p></div></div>
+          <div class="control-row"><label for="screen">Device use before sleep</label><output id="screen-out" for="screen">Often (5–6 times/week)</output></div>
+          <div class="input-pair">
+            <input id="screen" type="range" min="0" max="4" step="1" value="3" aria-label="How often you use electronic devices before sleep">
+            <input id="screen-number" type="number" min="0" max="4" step="1" value="3" aria-label="Device use frequency from 0 (never) to 4 (every night)">
+          </div>
+          <div class="range-ends"><span>Never</span><span>Every night</span></div>
+        </article>
+
+        <article class="factor">
+          <div class="factor-head"><span class="factor-icon" aria-hidden="true">◒</span><div><h2>Alcohol</h2><p>Drinks and time since last drink</p></div></div>
+          <div class="control-row"><label for="alcohol">Standard drinks</label><output id="alcohol-out" for="alcohol">0 drinks</output></div>
+          <div class="input-pair">
+            <input id="alcohol" type="range" min="0" max="6" step="1" value="0" aria-label="Number of standard drinks">
+            <input id="alcohol-number" type="number" min="0" max="6" step="1" value="0" aria-label="Number of standard drinks">
+          </div>
+          <div class="range-ends"><span>0</span><span>6+</span></div>
+          <div class="control-row"><label for="alcohol-time">Hours since last drink</label><output id="alcohol-time-out" for="alcohol-time">4 h</output></div>
+          <div class="input-pair">
+            <input id="alcohol-time" type="range" min="0" max="12" step="1" value="4" aria-label="Hours since last alcoholic drink">
+            <input id="alcohol-time-number" type="number" min="0" max="12" step="1" value="4" aria-label="Hours since last alcoholic drink">
+          </div>
+          <div class="range-ends"><span>Just now</span><span>12+ hours</span></div>
+        </article>
+      </section>
+
+      <!-- JavaScript updates this panel whenever a control changes. -->
+      <aside class="score-panel" aria-label="Estimated sleep score">
+        <div class="score-label"><span>Estimated sleep score</span><span class="live-badge">Live estimate</span></div>
+        <div class="score-wrap"><span class="score-value" id="score" aria-live="polite">—</span><span class="score-max">/ 100</span></div>
+        <div class="score-state" id="score-state">Calculating your night…</div>
+        <div class="meter" role="progressbar" aria-label="Estimated sleep score" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="meter"><div class="meter-fill" id="meter-fill"></div></div>
+        <h2 class="breakdown-title">What is changing your score?</h2>
+        <div class="breakdown" id="breakdown" aria-live="polite"></div>
+        <p class="score-foot">The score is a learning aid, not a measure of your health. Small changes may be worth experimenting with.</p>
+        <button class="reset" id="reset" type="button">Reset to example night</button>
+      </aside>
+    </div>
+
+    <details class="method">
+      <summary>How the estimate works</summary>
+      <div class="method-content">
+        <p>The simulator starts at 100 and subtracts a penalty for each factor. Each penalty is multiplied by a fixed factor weight: caffeine 25%, temperature 17%, noise 15%, exercise 14%, screen time 14%, and alcohol 15% (weights sum to 100%). The individual rules are intentionally simple and are shown here so the estimate is explainable.</p>
+        <p>Caffeine and device-use sliders follow the five frequency choices in the supplied student survey (never through every day or night). Physical activity is measured in minutes: the sleep-health dataset ranges from 30 to 90 minutes per day, with a median of 60. This input allows up to 180 minutes to represent longer sessions, and allows 0 for the survey's “never exercise” response, which does not specify minutes. The score's activity credit reaches its maximum at 60 minutes, so entering more time records a longer session but does not add more credit. These datasets inform the input scales, not the score weights or effect sizes. Survey frequency categories do not measure caffeine dose or screen minutes; mapping their ordered levels to a score is an illustrative simplification, not a measured linear effect.</p>
+        <p>The noise choices use rough sound-level examples: 25 dBA for a quiet room or soft white noise, 40 for some background sound, 55 for louder voices or traffic, and 75 for banging or construction. These are examples for comparing the choices, not measurements of your room.</p>
+        <ul>
+          <li>Caffeine and alcohol penalties rise with the selected frequency or amount and proximity to bedtime; temperature is treated as most favorable around 64–68 °F; noise is penalized more as the scale gets louder.</li>
+          <li>Exercise gets a modest credit for activity, with a small penalty for vigorous exercise very close to bedtime. Screen use is also included.</li>
+          <li>Every factor is capped at its assigned weight, so no single factor can subtract more than its maximum. The final score is rounded and kept between 0 and 100.</li>
+        </ul>
+        <p><strong>Important:</strong> The weights and formulas are illustrative design choices informed by general sleep research and recommendations; they are not effect sizes taken from a study, a validated clinical score, or a personalized prediction. Real sleep is also affected by duration, regularity, health, stress, medications, and many other factors that this prototype does not model. A research-grade model would need a defined outcome and appropriately collected sleep-study data.</p>
+        <div class="sources" aria-label="Research and recommendations">
+          <a href="https://www.cdc.gov/sleep/about/index.html" target="_blank" rel="noreferrer">CDC — About Sleep and healthy sleep habits</a>
+          <a href="https://doi.org/10.1016/j.smrv.2023.101764" target="_blank" rel="noreferrer">Gardiner et al. — Caffeine and subsequent sleep: systematic review and meta-analysis</a>
+          <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3427038/" target="_blank" rel="noreferrer">Okamoto-Mizuno &amp; Mizuno — Effects of thermal environment on sleep</a>
+          <a href="https://doi.org/10.1111/acer.12006" target="_blank" rel="noreferrer">Ebrahim et al. — Alcohol and sleep: effects on normal sleep</a>
+          <a href="https://www.who.int/europe/publications/i/item/9789289053563" target="_blank" rel="noreferrer">WHO — Environmental Noise Guidelines for the European Region</a>
+        </div>
+      </div>
+    </details>
+    <p class="disclaimer">For education and exploration only. This score cannot diagnose sleep problems or replace advice from a qualified health professional.</p>
+  </main>
+
+  <script>
+    // These are the starting values used when the page loads and when Reset is clicked.
+    const defaults = {
+      caffeine: 3, "caffeine-time": 8, temperature: 66, noise: 0,
+      exercise: 60, "exercise-time": 4, screen: 3, alcohol: 0, "alcohol-time": 4
+    };
+
+    // The sliders for caffeine and screens use numbers; these are the words shown to people.
+    const frequencyLabels = [
+      "Never",
+      "Rarely (1–2 times/week)",
+      "Sometimes (3–4 times/week)",
+      "Often (5–6 times/week)",
+      "Every day"
+    ];
+
+    // Text descriptions for the four noise choices (0, 1, 2, and 3).
+    const noiseLabels = [
+      "No noise — quiet room or soft white noise",
+      "Some noise — soft background sounds",
+      "Loud — clear voices or steady traffic",
+      "Very loud — banging or construction"
+    ];
+    // Rough examples used to compare the four noise choices.
+    const noiseDecibels = [25, 40, 55, 75];
+    // IDs of the sliders that have a matching number-entry box.
+    const controlIds = [
+      "caffeine", "caffeine-time", "temperature", "noise",
+      "exercise", "exercise-time", "screen", "alcohol", "alcohol-time"
+    ];
+
+    function getValue(id) {
+      // Find an input by its ID and turn its text value into a number.
+      return Number(document.getElementById(id).value);
+    }
+
+    function updateNumberBox(id) {
+      // Copy the slider's current value into its number box.
+      const slider = document.getElementById(id);
+      const numberBox = document.getElementById(id + "-number");
+      numberBox.value = slider.value;
+      // Clear any warning shown for an invalid number.
+      numberBox.removeAttribute("aria-invalid");
+    }
+
+    function updateFromNumberBox(id) {
+      // Read the number box and find the allowed range from the slider.
+      const slider = document.getElementById(id);
+      const numberBox = document.getElementById(id + "-number");
+
+      // An empty box is not a usable number, so show a warning and wait.
+      if (numberBox.value === "") {
+        numberBox.setAttribute("aria-invalid", "true");
+        return;
+      }
+
+      // Convert the typed value and the slider limits into numbers for comparison.
+      const enteredNumber = Number(numberBox.value);
+      const minimum = Number(slider.min);
+      const maximum = Number(slider.max);
+
+      // Do not accept values smaller or larger than the slider allows.
+      if (enteredNumber < minimum || enteredNumber > maximum) {
+        numberBox.setAttribute("aria-invalid", "true");
+        return;
+      }
+
+      // A valid typed value updates the slider, labels, and score.
+      slider.value = enteredNumber;
+      updateNumberBox(id);
+      render();
+    }
+
+    function updateOutputs() {
+      // Turn the numbers into friendly text beside each control.
+      document.getElementById("caffeine-out").textContent = frequencyLabels[getValue("caffeine")];
+      document.getElementById("caffeine-time-out").textContent = getValue("caffeine-time") + " h";
+      document.getElementById("temperature-out").textContent = getValue("temperature") + " °F";
+      document.getElementById("noise-out").textContent = noiseLabels[getValue("noise")];
+      document.getElementById("exercise-out").textContent = getValue("exercise") + " min";
+      document.getElementById("exercise-time-out").textContent = getValue("exercise-time") + " h";
+      document.getElementById("screen-out").textContent = getValue("screen") === 4
+        ? "Every night"
+        : frequencyLabels[getValue("screen")];
+      document.getElementById("alcohol-out").textContent = getValue("alcohol") + (getValue("alcohol") === 1 ? " drink" : " drinks");
+      document.getElementById("alcohol-time-out").textContent = getValue("alcohol-time") + " h";
+
+      // The four bars fill up to the currently selected noise level.
+      const noiseLevel = getValue("noise");
+      const noiseSteps = document.getElementById("noise-scale").children;
+      for (let i = 0; i < noiseSteps.length; i++) {
+        noiseSteps[i].classList.toggle("active", i <= noiseLevel);
+      }
+    }
+
+    function addImpact(name, weight, penalty, impacts) {
+      // Multiply the factor's weight by its penalty to get lost score points.
+      let points = weight * penalty;
+      // Keep the lost points between zero and the factor's maximum weight.
+      if (points > weight) {
+        points = weight;
+      }
+      if (points < 0) {
+        points = 0;
+      }
+      // Save the factor name and its lost points for the score breakdown.
+      impacts.push({ name: name, points: points });
+    }
+
+    function render() {
+      // Refresh the labels before calculating the new score.
+      updateOutputs();
+
+      // Each penalty is between 0 (no penalty) and 1 (maximum penalty).
+      // These simple formulas turn the selected values into penalty amounts.
+      const caffeinePenalty = (getValue("caffeine") / 4) * (16 - getValue("caffeine-time")) / 16;
+      // Convert Fahrenheit to Celsius so the scoring formula keeps its original scale.
+      const temperatureCelsius = (getValue("temperature") - 32) * 5 / 9;
+      const temperaturePenalty = Math.min(Math.abs(temperatureCelsius - 19) / 8, 1);
+      const noisePenalty = Math.max(0, Math.min((noiseDecibels[getValue("noise")] - 30) / 35, 1));
+      const exercisePenalty = Math.max(0, 0.35 - Math.min(getValue("exercise") / 60, 1) * 0.35);
+      const lateExercisePenalty = getValue("exercise-time") < 2 && getValue("exercise") > 0 ? 0.25 : 0;
+      const screenPenalty = (getValue("screen") / 4) * 0.8;
+      // No alcohol means no alcohol penalty; otherwise amount and timing matter.
+      let alcoholPenalty = 0;
+
+      if (getValue("alcohol") > 0) {
+        alcoholPenalty = Math.min(getValue("alcohol") / 3, 1) * (12 - getValue("alcohol-time")) / 12;
+      }
+
+      // Apply each factor's weight and store the results in one list.
+      const impacts = [];
+      addImpact("Caffeine", 25, caffeinePenalty, impacts);
+      addImpact("Temperature", 17, temperaturePenalty, impacts);
+      addImpact("Noise", 15, noisePenalty, impacts);
+      addImpact("Exercise", 14, exercisePenalty + lateExercisePenalty, impacts);
+      addImpact("Device use before sleep", 14, screenPenalty, impacts);
+      addImpact("Alcohol", 15, alcoholPenalty, impacts);
+
+      // Add up the points lost and create one row for each factor.
+      let totalPenalty = 0;
+      let breakdownHtml = "";
+      for (let i = 0; i < impacts.length; i++) {
+        const impact = impacts[i];
+        // Round only for display; keep the original points for the total score.
+        const roundedPoints = Math.round(impact.points * 10) / 10;
+        const hasNoPenalty = roundedPoints < 0.1;
+        totalPenalty += impact.points;
+        breakdownHtml += '<div class="breakdown-row ' + (hasNoPenalty ? "good" : "") + '"><span>' +
+          impact.name + '</span><span>' + (hasNoPenalty ? "No penalty" : "−" + roundedPoints + " pts") +
+          "</span></div>";
+      }
+
+      // Start at 100, subtract lost points, round, and keep the result from 0 to 100.
+      const score = Math.max(0, Math.min(100, Math.round(100 - totalPenalty)));
+      document.getElementById("score").textContent = score;
+
+      // Choose a short message based on the score.
+      let scoreMessage = "Several factors may be working against you";
+      if (score >= 85) {
+        scoreMessage = "A supportive setup tonight";
+      } else if (score >= 65) {
+        scoreMessage = "A few things to experiment with";
+      }
+      // Update the score text, progress bar, and factor-by-factor explanation.
+      document.getElementById("score-state").textContent = scoreMessage;
+      document.getElementById("meter-fill").style.width = score + "%";
+      document.getElementById("meter").setAttribute("aria-valuenow", score);
+      document.getElementById("breakdown").innerHTML = breakdownHtml;
+    }
+
+    // Connect each slider and number box so either one updates the score.
+    for (let i = 0; i < controlIds.length; i++) {
+      const id = controlIds[i];
+      // When a slider moves, copy it to the number box and refresh the page.
+      document.getElementById(id).addEventListener("input", function () {
+        updateNumberBox(id);
+        render();
+      });
+      // When a number is typed, check it and update the slider if it is valid.
+      document.getElementById(id + "-number").addEventListener("input", function () {
+        updateFromNumberBox(id);
+      });
+      // If an invalid value is left in the box, restore the last valid value.
+      document.getElementById(id + "-number").addEventListener("change", function () {
+        if (this.getAttribute("aria-invalid") === "true") {
+          updateNumberBox(id);
+        }
+      });
+    }
+
+    // Reset every control to its starting value, then recalculate the score.
+    document.getElementById("reset").addEventListener("click", function () {
+      for (const id in defaults) {
+        document.getElementById(id).value = defaults[id];
+        updateNumberBox(id);
+      }
+      // Run once at startup so the score and labels are filled in immediately.
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
