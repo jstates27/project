@@ -4,7 +4,7 @@ An interactive, browser-based prototype for exploring how daily habits and bedro
 
 ## Run it
 
-Open `SleepSim.html` in a modern browser. No installation or build step is required.
+Open the Sleep tab then press `SleepSim.html`. Then select download, no installation or build step is required.
 
 ## Model and research
 
